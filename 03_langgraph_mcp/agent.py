@@ -10,9 +10,9 @@ import asyncio
 import os
 
 from dotenv import load_dotenv
-from langchain_google_vertexai import ChatVertexAI
+from langchain.agents import create_agent
+from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_mcp_adapters.tools import load_mcp_tools
-from langgraph.prebuilt import create_react_agent
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from logger import get_logger
@@ -20,20 +20,19 @@ from logger import get_logger
 load_dotenv()
 log = get_logger("poc3.agent")
 
-# -- Vertex AI --------------------------------------------------
+# -- Vertex AI (ADC) --------------------------------------------
 PROJECT_ID = os.getenv("GCP_PROJECT_ID")
 LOCATION   = os.getenv("GCP_LOCATION", "us-central1")
 
 # -- LLM --------------------------------------------------------
-MODEL                   = os.getenv("GEMINI_MODEL", "gemini-2.0-flash")
-LLM_TEMPERATURE         = float(os.getenv("LLM_TEMPERATURE", "0"))
-LLM_MAX_TOKENS          = int(os.getenv("LLM_MAX_TOKENS", "2048"))
-LLM_TOP_P               = float(os.getenv("LLM_TOP_P", "0.95"))
-LLM_TOP_K               = int(os.getenv("LLM_TOP_K", "40"))
-LLM_MAX_RETRIES         = int(os.getenv("LLM_MAX_RETRIES", "6"))
-LLM_REQUEST_PARALLELISM = int(os.getenv("LLM_REQUEST_PARALLELISM", "5"))
-LLM_TIMEOUT             = float(os.getenv("LLM_TIMEOUT", "60"))
-LLM_STREAMING           = os.getenv("LLM_STREAMING", "false").lower() == "true"
+MODEL               = os.getenv("GEMINI_MODEL", "gemini-2.0-flash")
+LLM_TEMPERATURE     = float(os.getenv("LLM_TEMPERATURE", "0"))
+LLM_MAX_TOKENS      = int(os.getenv("LLM_MAX_TOKENS", "2048"))
+LLM_TOP_P           = float(os.getenv("LLM_TOP_P", "0.95"))
+LLM_TOP_K           = int(os.getenv("LLM_TOP_K", "40"))
+LLM_RETRIES         = int(os.getenv("LLM_RETRIES", "6"))
+LLM_REQUEST_TIMEOUT = float(os.getenv("LLM_REQUEST_TIMEOUT", "60"))
+LLM_STREAMING       = os.getenv("LLM_STREAMING", "false").lower() == "true"
 
 # -- Agent ------------------------------------------------------
 AGENT_MAX_ITERATIONS = int(os.getenv("AGENT_MAX_ITERATIONS", "10"))
@@ -50,22 +49,22 @@ async def main():
     _validate_config()
     log.debug(
         "LLM config: model=%s, project=%s, location=%s, temperature=%s, max_tokens=%s, "
-        "top_p=%s, top_k=%s, max_retries=%s, parallelism=%s, timeout=%s, streaming=%s",
+        "top_p=%s, top_k=%s, retries=%s, timeout=%s, streaming=%s",
         MODEL, PROJECT_ID, LOCATION, LLM_TEMPERATURE, LLM_MAX_TOKENS,
-        LLM_TOP_P, LLM_TOP_K, LLM_MAX_RETRIES, LLM_REQUEST_PARALLELISM, LLM_TIMEOUT, LLM_STREAMING,
+        LLM_TOP_P, LLM_TOP_K, LLM_RETRIES, LLM_REQUEST_TIMEOUT, LLM_STREAMING,
     )
 
-    llm = ChatVertexAI(
+    llm = ChatGoogleGenerativeAI(
         model=MODEL,
+        vertexai=True,
         project=PROJECT_ID,
         location=LOCATION,
         temperature=LLM_TEMPERATURE,
         max_tokens=LLM_MAX_TOKENS,
         top_p=LLM_TOP_P,
         top_k=LLM_TOP_K,
-        max_retries=LLM_MAX_RETRIES,
-        request_parallelism=LLM_REQUEST_PARALLELISM,
-        timeout=LLM_TIMEOUT,
+        retries=LLM_RETRIES,
+        request_timeout=LLM_REQUEST_TIMEOUT,
         streaming=LLM_STREAMING,
     )
 
@@ -77,6 +76,7 @@ async def main():
     async with stdio_client(server_params) as (read, write):
         async with ClientSession(read, write) as session:
             await session.initialize()
+            log.debug("MCP session initialized")
 
             tools = await load_mcp_tools(session)
             if not tools:
@@ -84,10 +84,10 @@ async def main():
             else:
                 log.info("Loaded %d MCP tools: %s", len(tools), [t.name for t in tools])
 
-            agent = create_react_agent(
+            agent = create_agent(
                 llm,
                 tools,
-                prompt=AGENT_SYSTEM_PROMPT,
+                system_prompt=AGENT_SYSTEM_PROMPT,
                 debug=AGENT_DEBUG,
             )
 

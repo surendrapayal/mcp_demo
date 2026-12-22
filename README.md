@@ -168,7 +168,8 @@ Runs the MCP server as an HTTP process instead of a subprocess. The client conne
 | `mcp` | MCP Python SDK — server & client |
 | `langchain-mcp-adapters` | Load MCP tools into LangChain/LangGraph |
 | `langgraph` | ReAct agent framework |
-| `langchain-google-vertexai` | Vertex AI LLM integration |
+| `langchain` | `create_agent` — ReAct agent factory |
+| `langchain-google-genai` | Vertex AI / Gemini LLM integration (via `vertexai=True`) |
 | `google-auth` | ADC authentication support |
 
 ---
