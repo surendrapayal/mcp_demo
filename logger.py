@@ -14,6 +14,12 @@ _LOG_FILE    = os.getenv("LOG_FILE")          # e.g. logs/mcp.log — if set, lo
 _MAX_BYTES   = int(os.getenv("LOG_MAX_BYTES", str(5 * 1024 * 1024)))   # default 5 MB
 _BACKUP_COUNT = int(os.getenv("LOG_BACKUP_COUNT", "3"))
 
+# Resolve LOG_FILE relative to the project root (where logger.py lives),
+# not the current working directory of the process.
+_PROJECT_ROOT = Path(__file__).parent
+if _LOG_FILE:
+    _LOG_FILE = str(_PROJECT_ROOT / _LOG_FILE)
+
 _formatter = logging.Formatter(_LOG_FORMAT, datefmt="%Y-%m-%d %H:%M:%S")
 _root = logging.getLogger()
 _root.setLevel(_LOG_LEVEL)
