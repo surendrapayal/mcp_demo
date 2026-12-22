@@ -54,18 +54,26 @@ async def main():
         LLM_TOP_P, LLM_TOP_K, LLM_RETRIES, LLM_REQUEST_TIMEOUT, LLM_STREAMING,
     )
 
+    # Models with fixed sampling defaults (e.g. gemini-2.5-flash-lite) ignore
+    # temperature/top_p/top_k — only pass them when explicitly enabled.
+    sampling_params = {}
+    if os.getenv("LLM_TEMPERATURE") is not None:
+        sampling_params = {
+            "temperature": LLM_TEMPERATURE,
+            "top_p": LLM_TOP_P,
+            "top_k": LLM_TOP_K,
+        }
+
     llm = ChatGoogleGenerativeAI(
         model=MODEL,
         vertexai=True,
         project=PROJECT_ID,
         location=LOCATION,
-        temperature=LLM_TEMPERATURE,
         max_tokens=LLM_MAX_TOKENS,
-        top_p=LLM_TOP_P,
-        top_k=LLM_TOP_K,
         retries=LLM_RETRIES,
         request_timeout=LLM_REQUEST_TIMEOUT,
         streaming=LLM_STREAMING,
+        **sampling_params,
     )
 
     server_params = StdioServerParameters(

@@ -52,21 +52,29 @@ async def main():
         LLM_TOP_P, LLM_TOP_K, LLM_RETRIES, LLM_REQUEST_TIMEOUT, LLM_STREAMING,
     )
 
+    # Models with fixed sampling defaults (e.g. gemini-2.5-flash-lite) ignore
+    # temperature/top_p/top_k — only pass them when explicitly enabled.
+    sampling_params = {}
+    if os.getenv("LLM_TEMPERATURE") is not None:
+        sampling_params = {
+            "temperature": LLM_TEMPERATURE,
+            "top_p": LLM_TOP_P,
+            "top_k": LLM_TOP_K,
+        }
+
     llm = ChatGoogleGenerativeAI(
         model=MODEL,
         vertexai=True,
         project=PROJECT_ID,
         location=LOCATION,
-        temperature=LLM_TEMPERATURE,
         max_tokens=LLM_MAX_TOKENS,
-        top_p=LLM_TOP_P,
-        top_k=LLM_TOP_K,
         retries=LLM_RETRIES,
         request_timeout=LLM_REQUEST_TIMEOUT,
         streaming=LLM_STREAMING,
+        **sampling_params,
     )
 
-    async with MultiServerMCPClient(
+    client = MultiServerMCPClient(
         {
             "math": {
                 "command": "uv",
@@ -79,36 +87,36 @@ async def main():
                 "transport": "stdio",
             },
         }
-    ) as client:
-        tools = client.get_tools()
-        if not tools:
-            log.warning("No tools loaded from any server — agent will have no tools")
-        else:
-            log.info("Loaded %d tools from all servers: %s", len(tools), [t.name for t in tools])
+    )
+    tools = await client.get_tools()
+    if not tools:
+        log.warning("No tools loaded from any server — agent will have no tools")
+    else:
+        log.info("Loaded %d tools from all servers: %s", len(tools), [t.name for t in tools])
 
-        agent = create_agent(
-            llm,
-            tools,
-            system_prompt=AGENT_SYSTEM_PROMPT,
-            debug=AGENT_DEBUG,
-        )
+    agent = create_agent(
+        llm,
+        tools,
+        system_prompt=AGENT_SYSTEM_PROMPT,
+        debug=AGENT_DEBUG,
+    )
 
-        queries = [
-            "What is (15 + 25) multiplied by 3?",
-            "What is the weather in Tokyo and Paris?",
-            "Add the temperatures: London is 15 and New York is 22. What is the sum?",
-        ]
+    queries = [
+        "What is (15 + 25) multiplied by 3?",
+        "What is the weather in Tokyo and Paris?",
+        "Add the temperatures: London is 15 and New York is 22. What is the sum?",
+    ]
 
-        for query in queries:
-            log.info("Query: %s", query)
-            try:
-                response = await agent.ainvoke(
-                    {"messages": [("human", query)]},
-                    {"recursion_limit": AGENT_MAX_ITERATIONS},
-                )
-                log.info("Answer: %s", response["messages"][-1].content)
-            except Exception:
-                log.exception("Agent failed for query: %s", query)
+    for query in queries:
+        log.info("Query: %s", query)
+        try:
+            response = await agent.ainvoke(
+                {"messages": [("human", query)]},
+                {"recursion_limit": AGENT_MAX_ITERATIONS},
+            )
+            log.info("Answer: %s", response["messages"][-1].content)
+        except Exception:
+            log.exception("Agent failed for query: %s", query)
 
 
 if __name__ == "__main__":
