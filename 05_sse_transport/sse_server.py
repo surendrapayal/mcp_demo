@@ -10,11 +10,13 @@ Server will be available at: http://<SSE_HOST>:<SSE_PORT>/sse
 import html
 import os
 from datetime import datetime
+from pathlib import Path
+
 from dotenv import load_dotenv
 from mcp.server.fastmcp import FastMCP
 from logger import get_logger
 
-load_dotenv()
+load_dotenv(dotenv_path=Path(__file__).parent.parent / ".env", override=True)
 log = get_logger("poc5.sse_server")
 
 SSE_HOST = os.getenv("SSE_HOST", "127.0.0.1")

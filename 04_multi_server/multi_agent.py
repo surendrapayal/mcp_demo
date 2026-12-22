@@ -9,13 +9,15 @@ Prerequisites:
 import asyncio
 import os
 
+from pathlib import Path
+
 from dotenv import load_dotenv
 from langchain.agents import create_agent
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_mcp_adapters.client import MultiServerMCPClient
 from logger import get_logger
 
-load_dotenv()
+load_dotenv(dotenv_path=Path(__file__).parent.parent / ".env", override=True)
 log = get_logger("poc4.multi_agent")
 
 # -- Vertex AI (ADC) --------------------------------------------

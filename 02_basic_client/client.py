@@ -3,13 +3,14 @@ POC 2: Basic MCP Client
 Connects to the basic server via stdio and lists/calls tools.
 """
 import asyncio
+from pathlib import Path
 
 from dotenv import load_dotenv
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from logger import get_logger
 
-load_dotenv()
+load_dotenv(dotenv_path=Path(__file__).parent.parent / ".env", override=True)
 log = get_logger("poc2.client")
 
 

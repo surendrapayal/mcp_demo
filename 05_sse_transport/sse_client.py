@@ -8,12 +8,14 @@ Make sure sse_server.py is running before executing this client:
 import asyncio
 import os
 
+from pathlib import Path
+
 from dotenv import load_dotenv
 from mcp.client.sse import sse_client
 from mcp import ClientSession
 from logger import get_logger
 
-load_dotenv()
+load_dotenv(dotenv_path=Path(__file__).parent.parent / ".env", override=True)
 log = get_logger("poc5.sse_client")
 
 SSE_HOST = os.getenv("SSE_HOST", "127.0.0.1")
